@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Lotes: só usuários autenticados (login anônimo do app), só criação, com formato validado.
+    match /lotes/{id} {
+      allow read: if request.auth != null;
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(
+             ['categoria', 'responsavel', 'data', 'dia', 'total', 'itens', 'timestamp'])
+        && request.resource.data.keys().hasAll(
+             ['categoria', 'responsavel', 'total', 'itens', 'timestamp'])
+        && request.resource.data.categoria in ['Rosas', 'Rosa Spray', 'Limonium', 'Gypsy']
+        && request.resource.data.responsavel is string
+        && request.resource.data.responsavel.size() > 0
+        && request.resource.data.responsavel.size() <= 80
+        && request.resource.data.total is int
+        && request.resource.data.total > 0
+        && request.resource.data.total < 1000000
+        && request.resource.data.itens is list
+        && request.resource.data.itens.size() > 0
+        && request.resource.data.itens.size() <= 100
+        && request.resource.data.timestamp == request.time;
+
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
